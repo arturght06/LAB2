@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Security Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- Mapa świata dla ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/world.js"></script>
+
+    <style>
+        body { background-color: #100c2a; color: #fff; }
+        .card { background-color: #1f2937; border: 1px solid #374151; }
+        #main-map { width: 100%; height: 600px; }
+        input[type=range] { width: 100%; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-dark mb-4 border-bottom border-secondary">
+        <div class="container">
+            <a class="navbar-brand" href="/">⬅ Back to Home</a>
+            <span class="navbar-brand mb-0 h1">Interactive Threat Analysis</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Formularz Uploadu -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card p-3">
+                    <form action="/dashboard" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                        <label class="form-label m-0">Upload PCAP:</label>
+                        <input type="file" name="pcap_file" class="form-control form-control-sm" accept=".pcap,.pcapng">
+                        <button type="submit" class="btn btn-primary btn-sm">Analyze</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mapa i Suwak -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-transparent border-secondary d-flex justify-content-between">
+                        <h5 class="m-0">Cyber Attack Timeline</h5>
+                        <span id="time-display" class="badge bg-info">Time: 0s</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="main-map"></div>
+                    </div>
+                    <div class="card-footer bg-transparent border-secondary">
+                        <label for="time-slider" class="form-label">Timeline Control</label>
+                        <input type="range" id="time-slider" min="0" max="100" value="0" step="1" class="form-range">
+                        <div class="d-flex justify-content-between text-muted small">
+                            <span>Start</span>
+                            <span>End</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dane z backendu (Python wstrzykuje tu JSON)
+        const rawData = {{ attack_data | safe }};
+        
+        // Inicjalizacja ECharts
+        const chartDom = document.getElementById('main-map');
+        const myChart = echarts.init(chartDom, 'dark');
+        
+        // Konfiguracja bazowa mapy
+        const option = {
+            backgroundColor: '#100c2a',
+            geo: {
+                map: 'world',
+                roam: true,
+                itemStyle: {
+                    areaColor: '#323c48',
+                    borderColor: '#111'
+                },
+                emphasis: {
+                    itemStyle: { areaColor: '#2a333d' }
+                }
+            },
+            series: [{
+                name: 'Attacks',
+                type: 'scatter', // Punkty
+                coordinateSystem: 'geo',
+                data: [], // Puste na start
+                symbolSize: function (val) {
+                    return 10; // Stały rozmiar lub zależny od danych
+                },
+                itemStyle: {
+                    color: '#ddb926'
+                },
+                encode: {
+                    value: 2
+                }
+            },
+            {
+                name: 'Malware',
+                type: 'effectScatter', // Migające punkty dla Malware
+                coordinateSystem: 'geo',
+                data: [],
+                symbolSize: 15,
+                showEffectOn: 'render',
+                rippleEffect: { brushType: 'stroke' },
+                itemStyle: {
+                    color: '#f4e925',
+                    shadowBlur: 10,
+                    shadowColor: '#333'
+                },
+                zlevel: 1
+            }]
+        };
+        myChart.setOption(option);
+
+        // Logika suwaka czasu
+        if (rawData.length > 0) {
+            const maxTime = Math.max(...rawData.map(d => d.time));
+            const slider = document.getElementById('time-slider');
+            const timeDisplay = document.getElementById('time-display');
+            
+            slider.max = maxTime;
+
+            slider.addEventListener('input', function() {
+                const currentTime = parseInt(this.value);
+                timeDisplay.innerText = `Time: ${currentTime}s`;
+                
+                // Filtrujemy dane: pokaż wszystko DO tego momentu (lub tylko z tego momentu)
+                // Tutaj: pokazujemy "okno czasowe" np. ostatnie 5 sekund
+                const windowSize = 10; 
+                const currentEvents = rawData.filter(d => d.time <= currentTime && d.time > (currentTime - windowSize));
+
+                // Rozdzielamy na zwykłe i malware (jeśli masz taką flagę)
+                const normalData = currentEvents.filter(d => d.is_malware === 0).map(d => {
+                    return { name: d.src_ip, value: [...d.coords, d.bytes] };
+                });
+                
+                const malwareData = currentEvents.filter(d => d.is_malware === 1).map(d => {
+                    return { name: d.src_ip, value: [...d.coords, d.bytes] };
+                });
+
+                // Aktualizacja mapy
+                myChart.setOption({
+                    series: [
+                        { data: normalData },
+                        { data: malwareData }
+                    ]
+                });
+            });
+        } else {
+            // Brak danych
+            document.getElementById('time-display').innerText = "No Data";
+        }
+
+        window.addEventListener('resize', myChart.resize);
+    </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+flask
+nfstream
+pandas
+matplotlib
+requests
+scikit-learn
+seaborn
+ipywidgets
+plotly

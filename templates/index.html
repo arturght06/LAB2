@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>KRYCY lab2 sprawozdanie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top-bar">
+    <h1>KRYCY lab2 sprawozdanie</h1>
+    <nav>
+      <button data-target="task">Punkty zadania</button>
+      <button data-target="intro">Wprowadzenie</button>
+      <button data-target="simulation">Symulacja ruchu</button>
+      <button data-target="system">System analizy</button>
+      <!-- Nowy przycisk kierujący do aplikacji Dashboard -->
+      <a href="/dashboard" style="text-decoration:none;">
+        <button style="background-color: #3b82f6; border-color: #3b82f6; font-weight: bold;">
+          🚀 Otwórz Dashboard
+        </button>
+      </a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="task" class="card">
+      <h2>Punkty zadania</h2>
+      <ul>
+        <li>Analiza flow z plików PCAP (NFStream).</li>
+        <li>Wykorzystanie koncepcji Detection as a Code.</li>
+        <li>Integracja reguł i metod uczenia maszynowego.</li>
+        <li>Enrichment z użyciem Threat Intelligence.</li>
+        <li>Raport z wizualizacjami i podsumowaniem wyników.</li>
+      </ul>
+    </section>
+
+    <section id="intro" class="card">
+      <h2>Detection as a Code</h2>
+      <p>Opis podejścia, logiki detekcyjnej w Pythonie oraz roli flow i pakietów w analizie zagrożeń.</p>
+      <p>W tej sekcji można dodać fragmenty kodu, schematy działania i krótkie wyjaśnienia modułów.</p>
+    </section>
+
+    <section id="simulation" class="card">
+      <h2>Symulacja ruchu sieciowego</h2>
+      <p>Krótki opis użycia plików PCAP, tcpreplay i scapy do generowania ruchu testowego.</p>
+      <p>Wstaw tutaj przykłady scenariuszy, na których demonstrujesz działanie detekcji.</p>
+    </section>
+
+    <section id="system" class="card">
+      <h2>System analizy sieciowej</h2>
+      <p>Podsumowanie architektury narzędzia: moduły flow, reguły, ML, enrichment, wizualizacje.</p>
+      <p>Dodaj linki do repozytorium, opis CLI oraz zrzuty ekranu z działania systemu.</p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
